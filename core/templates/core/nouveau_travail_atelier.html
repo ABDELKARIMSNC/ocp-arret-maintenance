@@ -1,0 +1,232 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Mode atelier - Nouveau travail{% endblock %}
+
+{% block content %}
+
+<style>
+    /* Masquer header + menu pour mode atelier plein écran */
+    .topbar,
+    .side-nav {
+        display: none !important;
+    }
+    .app-shell {
+        max-width: 100%;
+        margin: 0;
+        padding: 0.5rem 0.5rem 1.5rem;
+    }
+
+    .atelier-wrapper {
+        max-width: 720px;
+        margin: 0 auto;
+    }
+
+    .atelier-header {
+        text-align: center;
+        margin-bottom: 0.8rem;
+    }
+
+    .atelier-header-title {
+        font-size: 1.2rem;
+        font-weight: 500;
+    }
+
+    .atelier-header-subtitle {
+        font-size: 0.85rem;
+        color: #6b7280;
+    }
+    body.dark-mode .atelier-header-subtitle {
+        color: #9ca3af;
+    }
+
+    /* Champs plus grands pour les doigts */
+    .atelier-form input,
+    .atelier-form select,
+    .atelier-form textarea {
+        font-size: 1rem !important;
+        padding: 0.6rem 0.8rem !important;
+    }
+
+    .atelier-actions button {
+        width: 100%;
+        font-size: 1rem;
+        padding: 0.6rem 0.8rem;
+    }
+
+    @media (max-width: 768px) {
+        .atelier-wrapper {
+            max-width: 100%;
+        }
+    }
+</style>
+
+<div class="atelier-wrapper">
+    <div class="atelier-header">
+        <div class="atelier-header-title">
+            Mode atelier – Saisie rapide
+        </div>
+        <div class="atelier-header-subtitle">
+            Arrêt actif :
+            {% if active_arret %}
+                <strong>{{ active_arret.nom }}</strong> ({{ active_arret.date_debut }})
+            {% else %}
+                <span class="text-danger">Aucun arrêt sélectionné</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card-table atelier-form">
+        <div class="card-table-header">
+            Nouveau travail
+        </div>
+        <div class="p-3">
+
+            {% if form.errors %}
+                <div class="alert alert-danger small">
+                    ❗ Certains champs sont invalides. Vérifie et réessaie.
+                </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <!-- DATE -->
+                <div class="mb-2">
+                    <label class="form-label">Date du jour d'arrêt</label>
+                    <input type="date" name="date_travail" class="form-control">
+                </div>
+
+                <!-- Champ jour masqué -->
+                <div class="d-none">
+                    {{ form.jour }}
+                </div>
+
+                <!-- ÉQUIPEMENT -->
+                <div class="mb-2">
+                    <label class="form-label">Équipement</label>
+                    {{ form.equipement }}
+                </div>
+
+                <!-- DESCRIPTION -->
+                <div class="mb-2">
+                    <label class="form-label">Description des travaux</label>
+                    {{ form.description_travaux }}
+                </div>
+
+                <!-- PLAN / IMPRÉVU + DURÉE -->
+                <div class="row">
+                    <div class="col-6 mb-2">
+                        <label class="form-label">Planifié / Imprévu</label>
+                        {{ form.planifie_ou_imprevu }}
+                    </div>
+                    <div class="col-6 mb-2">
+                        <label class="form-label">Durée (h)</label>
+                        {{ form.duree_heures }}
+                    </div>
+                </div>
+
+                <!-- DIFFICULTÉS -->
+                <div class="mb-2">
+                    <label class="form-label">Difficultés</label>
+                    {{ form.difficulte }}
+                </div>
+
+                <!-- BOUTONS -->
+                <div class="mt-3 mb-2 d-flex flex-column gap-2">
+                    <button id="btn-add-pdr" type="button" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i> Ajouter une PDR
+                    </button>
+                    <button id="btn-add-photo" type="button" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi bi-image me-1"></i> Ajouter une image
+                    </button>
+                </div>
+
+                <!-- SECTION PDR -->
+                <div id="pdr-section" class="card-table mb-3 d-none" style="border-style:dashed;">
+                    <div class="card-table-header">PDR</div>
+                    <div class="p-3">
+                        <div class="mb-2">
+                            <label class="form-label">Référence</label>
+                            <input type="text" name="pdr_reference" class="form-control">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Désignation</label>
+                            <input type="text" name="pdr_designation" class="form-control">
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-2">
+                                <label class="form-label">Quantité</label>
+                                <input type="number" name="pdr_quantite" min="1" class="form-control">
+                            </div>
+                            <div class="col-6 mb-2">
+                                <label class="form-label">Type</label>
+                                <input type="text" name="pdr_type" class="form-control" placeholder="Préventif, Correctif...">
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <button id="btn-hide-pdr" type="button" class="btn btn-sm btn-outline-secondary">
+                                Annuler PDR
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION PHOTO -->
+                <div id="photo-section" class="card-table mb-3 d-none" style="border-style:dashed;">
+                    <div class="card-table-header">Photo</div>
+                    <div class="p-3">
+                        <div class="mb-2">
+                            <label class="form-label">Image</label>
+                            <input type="file" name="photo_image" accept="image/*" class="form-control">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Légende</label>
+                            <input type="text" name="photo_legende" class="form-control">
+                        </div>
+                        <div class="text-end">
+                            <button id="btn-hide-photo" type="button" class="btn btn-sm btn-outline-secondary">
+                                Annuler image
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BOUTON ENREGISTRER -->
+                <div class="atelier-actions mt-3">
+                    <button type="submit" class="btn btn-primary">
+                        Enregistrer le travail
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    // PDR
+    const btnAddPdr = document.getElementById('btn-add-pdr');
+    const btnHidePdr = document.getElementById('btn-hide-pdr');
+    const pdrSection = document.getElementById('pdr-section');
+
+    if (btnAddPdr) btnAddPdr.onclick = () => pdrSection.classList.remove('d-none');
+    if (btnHidePdr) btnHidePdr.onclick = () => {
+        pdrSection.classList.add('d-none');
+        pdrSection.querySelectorAll('input').forEach(i => i.value = '');
+    };
+
+    // PHOTO
+    const btnAddPhoto = document.getElementById('btn-add-photo');
+    const btnHidePhoto = document.getElementById('btn-hide-photo');
+    const photoSection = document.getElementById('photo-section');
+
+    if (btnAddPhoto) btnAddPhoto.onclick = () => photoSection.classList.remove('d-none');
+    if (btnHidePhoto) btnHidePhoto.onclick = () => {
+        photoSection.classList.add('d-none');
+        photoSection.querySelectorAll('input').forEach(i => i.value = '');
+    };
+});
+</script>
+
+{% endblock %}

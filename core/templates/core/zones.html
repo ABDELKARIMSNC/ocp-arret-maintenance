@@ -1,0 +1,72 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Zones{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <div class="page-title">Zones de la ligne</div>
+            <div class="page-subtitle">
+                Gestion des zones de la ligne de production (four, convoyeurs, emballage, etc.).
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Liste des zones -->
+    <div class="col-lg-7">
+        <div class="card-table">
+            <div class="card-table-header">
+                Zones existantes
+            </div>
+            <div class="table-responsive">
+                {% if zones %}
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Nom de la zone</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for z in zones %}
+                                <tr>
+                                    <td style="font-size:0.95rem;">
+                                        <i class="bi bi-grid-3x3-gap me-1" style="color:#6b7280;"></i>
+                                        {{ z.nom }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="m-3 text-muted">Aucune zone enregistrée pour le moment.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire nouvelle zone -->
+    <div class="col-lg-5">
+        <div class="card-table">
+            <div class="card-table-header">
+                Nouvelle zone
+            </div>
+            <div class="p-3">
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+
+                    <div class="d-flex justify-content-end mt-2">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-plus-circle me-1"></i> Ajouter la zone
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

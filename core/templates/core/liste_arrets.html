@@ -1,0 +1,53 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Arrêts & rapports{% endblock %}
+
+{% block content %}
+<div class="mb-4 d-flex justify-content-between align-items-center">
+    <div>
+        <h1 class="page-title mb-1">Arrêts de révision</h1>
+        <p class="page-subtitle mb-0">Génération des rapports Word consolidés.</p>
+    </div>
+</div>
+
+<div class="glass-card">
+    <div class="glass-card-body p-0">
+        {% if arrets %}
+            <div class="table-responsive">
+                <table class="table table-borderless table-hover mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Ligne</th>
+                            <th>Date début</th>
+                            <th>Date fin</th>
+                            <th style="width: 170px;">Rapport</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for arret in arrets %}
+                            <tr>
+                                <td><strong>{{ arret.nom }}</strong></td>
+                                <td style="font-size:0.9rem;color:#9ca3af;">
+                                    <i class="bi bi-diagram-3 me-1"></i>{{ arret.ligne_production }}
+                                </td>
+                                <td style="font-size:0.85rem;color:#9ca3af;">{{ arret.date_debut }}</td>
+                                <td style="font-size:0.85rem;color:#9ca3af;">{{ arret.date_fin_reelle }}</td>
+                                <td>
+                                    <a href="{% url 'rapport_arret_word' arret.id %}"
+                                       class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1">
+                                        <i class="bi bi-file-earmark-word"></i>
+                                        <span>Word</span>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="p-3 mb-0 page-subtitle">Aucun arrêt enregistré pour le moment.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

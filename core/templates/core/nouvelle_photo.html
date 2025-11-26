@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Nouvelle photo</title>
+</head>
+<body>
+    <h1>Ajouter une photo de travail</h1>
+
+    <p><a href="{% url 'accueil' %}">⬅ Accueil</a></p>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Enregistrer</button>
+    </form>
+</body>
+</html>

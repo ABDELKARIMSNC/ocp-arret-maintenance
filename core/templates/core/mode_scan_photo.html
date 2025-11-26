@@ -1,0 +1,131 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Mode scan photo{% endblock %}
+
+{% block content %}
+
+<style>
+    .topbar,
+    .side-nav {
+        display: none !important;
+    }
+    .app-shell {
+        max-width: 100%;
+        margin: 0;
+        padding: 0.5rem 0.5rem 1.5rem;
+    }
+
+    .scan-wrapper {
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    .scan-title {
+        font-size: 1.2rem;
+        font-weight: 500;
+        margin-bottom: 0.2rem;
+    }
+    .scan-subtitle {
+        font-size: 0.85rem;
+        color: #6b7280;
+        margin-bottom: 0.6rem;
+    }
+    body.dark-mode .scan-subtitle {
+        color: #9ca3af;
+    }
+
+    .scan-form input,
+    .scan-form select {
+        font-size: 1rem !important;
+        padding: 0.6rem 0.8rem !important;
+    }
+
+    .scan-form button {
+        width: 100%;
+        font-size: 1rem;
+        padding: 0.6rem 0.8rem;
+    }
+
+    .scan-preview {
+        margin-top: 0.8rem;
+        font-size: 0.8rem;
+    }
+
+    .scan-preview img {
+        max-width: 100%;
+        border-radius: 8px;
+    }
+</style>
+
+<div class="scan-wrapper">
+    <div class="scan-title">Mode scan photo</div>
+    <div class="scan-subtitle">
+        {% if active_arret %}
+            Arrêt actif : <strong>{{ active_arret.nom }}</strong>
+        {% else %}
+            <span class="text-danger">Aucun arrêt sélectionné (toutes les travaux sont listés).</span>
+        {% endif %}
+    </div>
+
+    <div class="card-table scan-form">
+        <div class="card-table-header">
+            Prendre ou ajouter une photo
+        </div>
+        <div class="p-3">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="mb-2">
+                    <label class="form-label">Travail</label>
+                    <select name="travail" class="form-select">
+                        <option value="">-- Choisir un travail --</option>
+                        {% for t in travaux %}
+                            <option value="{{ t.id }}">
+                                #{{ t.id }} · {{ t.jour.date }} · {{ t.equipement }} · {{ t.description_travaux|truncatechars:40 }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Photo (caméra / galerie)</label>
+                    <input type="file"
+                           name="image"
+                           accept="image/*"
+                           capture="environment"
+                           class="form-control">
+                    <small class="text-muted">
+                        Sur téléphone/tablette, cela ouvrira la caméra ou la galerie.
+                    </small>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">Légende</label>
+                    <input type="text" name="legende" class="form-control" placeholder="Zone, défaut, intervention...">
+                </div>
+
+                <button type="submit" class="btn btn-primary mt-2">
+                    Enregistrer la photo
+                </button>
+            </form>
+
+            {% if last_photo %}
+                <div class="scan-preview">
+                    <div class="mt-3">
+                        <strong>Dernière photo enregistrée :</strong>
+                    </div>
+                    <div class="mt-1">
+                        <img src="{{ last_photo.image.url }}" alt="Dernière photo">
+                    </div>
+                    {% if last_photo.legende %}
+                        <div class="mt-1">
+                            Légende : {{ last_photo.legende }}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}

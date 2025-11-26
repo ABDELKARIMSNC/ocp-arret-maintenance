@@ -1,0 +1,189 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Récap équipement{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <div class="page-title">Équipement : {{ equipement.nom }}</div>
+            <div class="page-subtitle">
+                Zone : {{ equipement.zone.nom }} · Code : {{ equipement.code }}
+            </div>
+        </div>
+        <a href="{% url 'equipements' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Retour aux équipements
+        </a>
+    </div>
+</div>
+
+<div class="tile-grid mb-3">
+    <div class="tile-card">
+        <div>
+            <div class="tile-title">Nombre de travaux</div>
+            <div class="tile-subtitle">Interventions enregistrées sur cet équipement</div>
+        </div>
+        <div class="tile-number">{{ travaux|length }}</div>
+    </div>
+
+    <div class="tile-card">
+        <div>
+            <div class="tile-title">Zone</div>
+            <div class="tile-subtitle">Localisation dans la ligne</div>
+        </div>
+        <div class="tile-number">
+            <i class="bi bi-grid-3x3-gap me-1"></i>
+        </div>
+        <div class="tile-footer-link">
+            {{ equipement.zone.nom }}
+        </div>
+    </div>
+</div>
+
+<div class="section-title">Travaux et interventions</div>
+
+{% if travaux %}
+    <div class="pdr-list-shell" style="display:flex;flex-direction:column;gap:1rem;margin-top:0.5rem;">
+        {% for travail in travaux %}
+            <div class="card-table">
+                <div class="card-table-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>Travail du {{ travail.jour.date }}</strong>
+                        <span class="text-muted" style="font-size:0.8rem;">
+                            · Arrêt : {{ travail.jour.arret.nom }}
+                        </span>
+                    </div>
+                    <div>
+                        {% if travail.planifie_ou_imprevu == 'PLAN' %}
+                            <span class="badge badge-planifie">Planifié</span>
+                        {% else %}
+                            <span class="badge badge-imprevu">Imprévu</span>
+                        {% endif %}
+                        {% if travail.duree_heures %}
+                            <span class="badge bg-light text-muted ms-1" style="font-size:0.7rem;">
+                                {{ travail.duree_heures }} h
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="p-3">
+                    <p style="font-size:0.9rem;">
+                        <strong>Travaux :</strong>
+                        {{ travail.description_travaux }}
+                    </p>
+                    {% if travail.difficulte %}
+                        <p style="font-size:0.85rem;">
+                            <strong>Difficultés :</strong> {{ travail.difficulte }}
+                        </p>
+                    {% endif %}
+                    {% if travail.preconisation %}
+                        <p style="font-size:0.85rem;">
+                            <strong>Préconisations (travail) :</strong> {{ travail.preconisation }}
+                        </p>
+                    {% endif %}
+
+                    <!-- PDR -->
+                    {% if travail.pdrs.all %}
+                        <div class="mt-2">
+                            <strong style="font-size:0.85rem;">PDR utilisées :</strong>
+                            <div class="mt-1">
+                                <table class="table table-sm mb-0 align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Référence</th>
+                                            <th>Désignation</th>
+                                            <th>Qté</th>
+                                            <th>Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for p in travail.pdrs.all %}
+                                            <tr>
+                                                <td style="font-size:0.8rem;color:#0f6fb3;"><strong>{{ p.reference_pdr }}</strong></td>
+                                                <td style="font-size:0.85rem;">{{ p.designation_pdr }}</td>
+                                                <td style="font-size:0.85rem;">{{ p.quantite }}</td>
+                                                <td style="font-size:0.85rem;">{{ p.type_changement }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Contrôles -->
+                    {% if travail.controles.all %}
+                        <div class="mt-3">
+                            <strong style="font-size:0.85rem;">Contrôles réalisés :</strong>
+                            <div class="mt-1">
+                                <table class="table table-sm mb-0 align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Mesuré</th>
+                                            <th>Référence</th>
+                                            <th>Conforme</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for c in travail.controles.all %}
+                                            <tr>
+                                                <td style="font-size:0.85rem;">{{ c.type_controle }}</td>
+                                                <td style="font-size:0.85rem;">{{ c.valeur_mesuree }}</td>
+                                                <td style="font-size:0.85rem;">{{ c.valeur_reference }}</td>
+                                                <td style="font-size:0.85rem;">
+                                                    {% if c.conforme %}
+                                                        ✅
+                                                    {% else %}
+                                                        ⚠️
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                            {% if c.commentaire %}
+                                                <tr>
+                                                    <td colspan="4" style="font-size:0.8rem;color:#6b7280;">
+                                                        Commentaire : {{ c.commentaire }}
+                                                    </td>
+                                                </tr>
+                                            {% endif %}
+                                            {% if c.preconisation %}
+                                                <tr>
+                                                    <td colspan="4" style="font-size:0.8rem;color:#6b7280;">
+                                                        Préconisation : {{ c.preconisation }}
+                                                    </td>
+                                                </tr>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <!-- Photos -->
+                    {% if travail.photos.all %}
+                        <div class="mt-3">
+                            <strong style="font-size:0.85rem;">Photos :</strong>
+                            <div class="d-flex flex-wrap gap-2 mt-1">
+                                {% for photo in travail.photos.all %}
+                                    <div style="border-radius:8px;overflow:hidden;border:1px solid #d1d9e6;max-width:150px;">
+                                        <img src="{{ photo.image.url }}" alt="photo"
+                                             style="width:100%;height:100px;object-fit:cover;">
+                                        {% if photo.legende %}
+                                            <div style="font-size:0.75rem;padding:0.25rem 0.4rem;">
+                                                {{ photo.legende }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="m-3 text-muted">Aucun travail n'est encore associé à cet équipement.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,201 @@
+{% extends 'core/base.html' %}
+
+{% block title %}PDR par travail{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <div class="page-title">PDR utilisées par travail</div>
+            <div class="page-subtitle">
+                Visualisation des pièces de rechange, regroupées par intervention.
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'nouvelle_pdr' %}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-circle me-1"></i> Ajouter une PDR
+            </a>
+            <a href="{% url 'accueil' %}" class="btn btn-outline-secondary btn-sm">
+                Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .pdr-list-shell {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        margin-top: 0.5rem;
+    }
+
+    .pdr-work-card {
+        border-radius: 12px;
+        border: 1px solid #d1d9e6;
+        background: linear-gradient(135deg, #f9fafb, #edf2fb);
+        box-shadow: 0 2px 8px rgba(15,23,42,0.08);
+        padding: 0.9rem 1rem 0.8rem;
+    }
+
+    .pdr-work-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 0.4rem;
+    }
+
+    .pdr-work-main {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+
+    .pdr-work-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #111827;
+    }
+
+    .pdr-work-sub {
+        font-size: 0.8rem;
+        color: #6b7280;
+    }
+
+    .pdr-work-tag {
+        font-size: 0.7rem;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        border: 1px solid #cbd5e1;
+        background: #e0f2fe;
+        color: #0369a1;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .pdr-work-tag-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: #0ea5e9;
+    }
+
+    .pdr-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        margin-top: 0.25rem;
+    }
+
+    .pdr-pill {
+        font-size: 0.7rem;
+        background: #e5e7eb;
+        color: #374151;
+        border-radius: 999px;
+        padding: 0.15rem 0.5rem;
+    }
+
+    .pdr-table-wrapper {
+        margin-top: 0.4rem;
+        border-radius: 9px;
+        border: 1px solid #d1d9e6;
+        background: #ffffff;
+        overflow: hidden;
+    }
+
+    .pdr-table-wrapper table thead th {
+        background-color: #f3f4f6;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        color: #6b7280;
+    }
+
+    .pdr-table-wrapper table tbody td {
+        font-size: 0.8rem;
+    }
+
+    .pdr-empty {
+        font-size: 0.8rem;
+        color: #9ca3af;
+        padding: 0.35rem 0.75rem;
+    }
+</style>
+
+<div class="pdr-list-shell">
+
+    {% if travaux %}
+        {% for travail in travaux %}
+            <div class="pdr-work-card">
+                <div class="pdr-work-header">
+                    <div class="pdr-work-main">
+                        <div class="pdr-work-title">
+                            <i class="bi bi-tools me-1 text-secondary"></i>
+                            {{ travail.equipement }} – {{ travail.description_travaux|truncatechars:60 }}
+                        </div>
+                        <div class="pdr-work-sub">
+                            Arrêt : {{ travail.jour.arret.nom }} · Jour : {{ travail.jour.date }}
+                        </div>
+                        <div class="pdr-pills">
+                            <span class="pdr-pill">
+                                {% if travail.planifie_ou_imprevu == 'PLAN' %}
+                                    Planifié
+                                {% else %}
+                                    Imprévu
+                                {% endif %}
+                            </span>
+                            {% if travail.duree_heures %}
+                                <span class="pdr-pill">
+                                    Durée : {{ travail.duree_heures }} h
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="pdr-work-tag">
+                            <span class="pdr-work-tag-dot"></span>
+                            <span>PDR liées : {{ travail.pdrs.all|length }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if travail.pdrs.all %}
+                    <div class="pdr-table-wrapper">
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0 align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Référence</th>
+                                        <th>Désignation</th>
+                                        <th>Quantité</th>
+                                        <th>Type de changement</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for p in travail.pdrs.all %}
+                                        <tr>
+                                            <td style="font-size:0.8rem; color:#0f6fb3;">
+                                                <strong>{{ p.reference_pdr }}</strong>
+                                            </td>
+                                            <td>{{ p.designation_pdr }}</td>
+                                            <td>{{ p.quantite }}</td>
+                                            <td>{{ p.type_changement }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="pdr-empty">
+                        Aucune PDR enregistrée pour ce travail.
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p class="m-3 text-muted">Aucun travail disponible pour afficher des PDR.</p>
+    {% endif %}
+
+</div>
+{% endblock %}

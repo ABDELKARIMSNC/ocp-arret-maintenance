@@ -1,0 +1,418 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <div class="page-title">Tableau de bord</div>
+            <div class="page-subtitle">
+                Synthèse des travaux, contrôles et PDR durant les arrêts de révision.
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'nouveau_travail' %}" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-circle me-1"></i> Nouveau travail
+            </a>
+            <a href="{% url 'nouveau_controle' %}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-clipboard-check me-1"></i> Saisir un contrôle
+            </a>
+            <a href="{% url 'liste_arrets' %}" class="btn btn-outline-secondary btn-sm">
+                Arrêts & rapports
+            </a>
+            <a href="{% url 'nouveau_travail_atelier' %}" class="btn btn-outline-primary btn-sm">
+                Mode atelier
+            </a>
+            <a href="{% url 'mode_scan_photo' %}" class="btn btn-outline-secondary btn-sm">
+                Mode scan photo
+            </a>            
+        </div>
+    </div>
+</div>
+<!-- Sélection de la révision active -->
+<form method="post" class="mb-3">
+    {% csrf_token %}
+    <div class="card-table">
+        <div class="card-table-header">
+            Révision active
+        </div>
+        <div class="p-3 d-flex flex-wrap align-items-center gap-2" style="font-size:0.85rem;">
+            <span class="me-2">Choisir l'arrêt de révision :</span>
+            <select name="arret_actif" class="form-select form-select-sm" style="max-width:280px;">
+                <option value="">-- Aucune sélection --</option>
+                {% for arret in arrets %}
+                    <option value="{{ arret.id }}"
+                        {% if active_arret and active_arret.id == arret.id %}selected{% endif %}>
+                        {{ arret.nom }} ({{ arret.date_debut }}{% if arret.date_fin_reelle %} → {{ arret.date_fin_reelle }}{% endif %})
+                    </option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">
+                Appliquer
+            </button>
+
+            {% if active_arret %}
+                <span class="ms-auto text-muted">
+                    Arrêt sélectionné : <strong>{{ active_arret.nom }}</strong>
+                </span>
+            {% else %}
+                <span class="ms-auto text-muted">
+                    Aucune révision sélectionnée : les données sont vides.
+                </span>
+            {% endif %}
+        </div>
+    </div>
+</form>
+
+<style>
+    /* Ajuste la taille des cartes graphiques en 2 colonnes */
+    .charts-row {
+        margin-bottom: 1.2rem;
+    }
+    .chart-card {
+        height: 100%;
+    }
+    .chart-container {
+        position: relative;
+        height: 260px;   /* 🔹 donut plus grand */
+    }
+    @media (max-width: 768px) {
+        .chart-container {
+            height: 200px;
+        }
+    }
+</style>
+
+
+<!-- Widgets / tuiles -->
+<div class="tile-grid mb-3">
+    <div class="tile-card">
+        <div>
+            <div class="tile-title">Travaux récents</div>
+            <div class="tile-subtitle">Nombre d'interventions visibles ci-dessous</div>
+        </div>
+        <div class="tile-number">{{ travaux|length }}</div>
+        <a href="{% url 'nouveau_travail' %}" class="tile-footer-link">
+            Saisir un nouveau travail
+        </a>
+    </div>
+
+    <div class="tile-card">
+        <div>
+            <div class="tile-title">Contrôles</div>
+            <div class="tile-subtitle">Ajouter des contrôles sur les équipements</div>
+        </div>
+        <div class="tile-number">
+            <i class="bi bi-clipboard-check"></i>
+        </div>
+        <a href="{% url 'nouveau_controle' %}" class="tile-footer-link">
+            Saisir un contrôle
+        </a>
+    </div>
+
+    <div class="tile-card">
+        <div>
+            <div class="tile-title">Arrêts & rapports</div>
+            <div class="tile-subtitle">Rapports Word par arrêt de révision</div>
+        </div>
+        <div class="tile-number">
+            <i class="bi bi-calendar-range"></i>
+        </div>
+        <a href="{% url 'liste_arrets' %}" class="tile-footer-link">
+            Ouvrir la liste des arrêts
+        </a>
+    </div>
+
+    <div class="tile-card">
+        <div>
+            <div class="tile-title">Zones & équipements</div>
+            <div class="tile-subtitle">Structure de la ligne de production</div>
+        </div>
+        <div class="tile-number">
+            <i class="bi bi-hdd-network"></i>
+        </div>
+        <a href="{% url 'equipements' %}" class="tile-footer-link">
+            Gérer les équipements
+        </a>
+    </div>
+
+    <div class="tile-card">
+        <div>
+            <div class="tile-title">PDR par travail</div>
+            <div class="tile-subtitle">Visualiser les pièces de rechange utilisées</div>
+        </div>
+        <div class="tile-number">
+            <i class="bi bi-cpu"></i>
+        </div>
+        <a href="{% url 'liste_pdr_par_travail' %}" class="tile-footer-link">
+            Ouvrir la vue PDR
+        </a>
+    </div>
+</div>
+
+<!-- 🟢🟡🔵 Ligne de cartes graphiques : donut + multi-jours -->
+<div class="row charts-row g-3">
+    <!-- 🍩 DONUT 3 TYPES : Planifié / Imprévu / Contrôles -->
+    <div class="col-lg-6">
+        <div class="card-table chart-card">
+            <div class="card-table-header">
+                Répartition des interventions (toutes périodes)
+                <span class="text-muted" style="font-size:0.8rem;"> · Planifié / Imprévu / Contrôles</span>
+            </div>
+            <div class="p-3 d-flex justify-content-center">
+                <div class="chart-container">
+                    <canvas id="donutTravaux" class="chart-lazy"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📈 GRAPHIQUE MULTI-JOURS (Travaux + Contrôles) -->
+    <div class="col-lg-6">
+        <div class="card-table chart-card">
+            <div class="card-table-header">
+                Évolution quotidienne (7 dernières dates)
+            </div>
+            <div class="p-3">
+                <div class="chart-container">
+                    <canvas id="lineTravaux" class="chart-lazy"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tableau des travaux récents -->
+<div class="section-title">Derniers travaux saisis</div>
+<div class="card-table">
+    <div class="card-table-header">
+        Journal des interventions
+    </div>
+    <div class="table-responsive">
+        {% if travaux %}
+            <table class="table table-sm mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Arrêt</th>
+                        <th>Équipement</th>
+                        <th>Type</th>
+                        <th>Durée (h)</th>
+                        <th>Travaux</th>
+                        <th>Contrôle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for travail in travaux %}
+                        <tr>
+                            <td style="font-size:0.85rem;">
+                                {{ travail.jour.date }}
+                            </td>
+                            <td style="font-size:0.8rem; color:#6b7280;">
+                                {{ travail.jour.arret.nom }}
+                            </td>
+                            <td>{{ travail.equipement }}</td>
+                            <td>
+                                {% if travail.planifie_ou_imprevu == 'PLAN' %}
+                                    <span class="badge badge-planifie">Planifié</span>
+                                {% else %}
+                                    <span class="badge badge-imprevu">Imprévu</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ travail.duree_heures }}</td>
+                            <td style="font-size:0.9rem;">
+                                {{ travail.description_travaux|truncatechars:80 }}
+                            </td>
+                            <td>
+                                <a href="{% url 'nouveau_controle' %}?travail={{ travail.id }}"
+                                   class="btn btn-outline-primary btn-sm"
+                                   style="font-size:0.75rem;">
+                                    <i class="bi bi-clipboard-check me-1"></i>
+                                    Ajouter
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="m-3 text-muted">Aucun travail saisi pour le moment.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ========== JS GRAPHIQUES (Chart.js + animation au scroll) ========== -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const donutData = JSON.parse('{{ donut_data_json|escapejs }}');
+    const labels = JSON.parse('{{ chart_labels_json|escapejs }}');
+    const dataTravaux = JSON.parse('{{ chart_travaux_json|escapejs }}');
+    const dataControles = JSON.parse('{{ chart_controles_json|escapejs }}');
+
+    // Palette OCP : vert / sable / bleu
+    const OCP_GREEN = "rgba(107, 165, 57, 1)";      // vert OCP
+    const OCP_GREEN_SOFT = "rgba(107, 165, 57, 0.85)";
+    const OCP_SAND = "rgba(229, 208, 166, 1)";      // sable
+    const OCP_SAND_SOFT = "rgba(229, 208, 166, 0.9)";
+    const OCP_BLUE = "rgba(0, 114, 188, 1)";        // bleu OCP
+    const OCP_BLUE_SOFT = "rgba(0, 114, 188, 0.9)";
+
+    // Plugin ombre (effet pseudo 3D)
+    const shadowPlugin = {
+        id: 'shadow',
+        beforeDatasetsDraw(chart, args, options) {
+            const {ctx} = chart;
+            ctx.save();
+            ctx.shadowColor = 'rgba(15,23,42,0.35)';
+            ctx.shadowBlur = 16;
+            ctx.shadowOffsetX = 0;
+            ctx.shadowOffsetY = 6;
+        },
+        afterDatasetsDraw(chart, args, options) {
+            chart.ctx.restore();
+        }
+    };
+
+    let donutChart = null;
+    let lineChart = null;
+
+    function isDarkMode() {
+        return document.body.classList.contains('dark-mode');
+    }
+
+    function createDonutChart() {
+        const ctx = document.getElementById('donutTravaux');
+        if (!ctx || donutChart) return;
+
+        const legendColor = isDarkMode() ? '#e5e7eb' : '#111827';
+
+        donutChart = new Chart(ctx, {
+            type: 'doughnut',
+            plugins: [shadowPlugin],
+            data: {
+                labels: ["Planifié", "Imprévu", "Contrôles"],
+                datasets: [{
+                    data: donutData,
+                    backgroundColor: [
+                        OCP_GREEN_SOFT,
+                        OCP_SAND_SOFT,
+                        OCP_BLUE_SOFT
+                    ],
+                    borderColor: [
+                        OCP_GREEN,
+                        OCP_SAND,
+                        OCP_BLUE
+                    ],
+                    borderWidth: 2,
+                    hoverOffset: 15,
+                    hoverBorderWidth: 3
+                }]
+            },
+            options: {
+                cutout: '55%',   // donut
+                layout: { padding: 5 },
+                maintainAspectRatio: false,  // 🔹 occupe toute la hauteur du conteneur
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: legendColor,
+                            font: { size: 13 }
+                        }
+                    }
+                },
+                animation: {
+                    animateScale: true,
+                    animateRotate: true,
+                    duration: 900
+                }
+            }
+        });
+    }
+
+    function createLineChart() {
+        const ctx = document.getElementById('lineTravaux');
+        if (!ctx || lineChart) return;
+
+        const dark = isDarkMode();
+        const gridColor = dark ? '#1f2937' : '#e5e7eb';
+        const textColor = dark ? '#e5e7eb' : '#111827';
+
+        lineChart = new Chart(ctx, {
+            type: 'line',
+            plugins: [shadowPlugin],
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: "Travaux",
+                        data: dataTravaux,
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        borderColor: OCP_BLUE,
+                        backgroundColor: "rgba(0, 114, 188, 0.18)",
+                        fill: true
+                    },
+                    {
+                        label: "Contrôles",
+                        data: dataControles,
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 3,
+                        borderColor: OCP_GREEN,
+                        backgroundColor: "rgba(107, 165, 57, 0.20)",
+                        fill: true
+                    }
+                ]
+            },
+            options: {
+                aspectRatio: 2.2,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: textColor,
+                            font: { size: 12 }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: textColor },
+                        grid: { color: gridColor }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0, color: textColor },
+                        grid: { color: gridColor }
+                    }
+                },
+                animation: {
+                    duration: 800,
+                    easing: 'easeOutQuart'
+                }
+            }
+        });
+    }
+
+    // Animation au scroll : création des graphiques quand visibles
+    const charts = document.querySelectorAll('.chart-lazy');
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+            const id = entry.target.id;
+            if (id === 'donutTravaux') {
+                createDonutChart();
+            } else if (id === 'lineTravaux') {
+                createLineChart();
+            }
+            observer.unobserve(entry.target);
+        });
+    }, { threshold: 0.3 });
+
+    charts.forEach(canvas => observer.observe(canvas));
+});
+</script>
+
+{% endblock %}

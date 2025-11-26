@@ -1,0 +1,206 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Nouvelle PDR{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <div class="page-title">Nouvelle PDR utilisée</div>
+        <div class="page-subtitle">
+            Enregistrer une pièce de rechange utilisée sur un travail.
+        </div>
+    </div>
+    <a href="{% url 'accueil' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Retour
+    </a>
+</div>
+
+<style>
+    /* --- STYLE FUTURISTE / TECHNO --- */
+
+    .pdr-shell {
+        display: flex;
+        justify-content: center;
+        margin-top: 1.5rem;
+    }
+
+    .pdr-panel {
+        position: relative;
+        max-width: 750px;
+        width: 100%;
+        border-radius: 18px;
+        padding: 2rem 2.2rem;
+        overflow: hidden;
+        color: #f9fafb;
+        background: radial-gradient(circle at top left, #38bdf8, #4f46e5 50%, #020617 100%);
+        box-shadow:
+            0 18px 45px rgba(15,23,42,0.65),
+            0 0 0 1px rgba(15,23,42,0.4);
+    }
+
+    .pdr-panel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+            radial-gradient(circle at top left, rgba(248,250,252,0.18), transparent 60%),
+            radial-gradient(circle at bottom right, rgba(59,130,246,0.3), transparent 55%);
+        opacity: 0.9;
+        pointer-events: none;
+    }
+
+    .pdr-header {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+    }
+
+    .pdr-header-main {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+    }
+
+    .pdr-chip-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        border: 1px solid rgba(15,23,42,0.15);
+        background: rgba(15,23,42,0.2);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 0 1px rgba(148,163,184,0.4);
+        backdrop-filter: blur(5px);
+        color: #e5e7eb;
+    }
+
+    .pdr-chip-icon i {
+        font-size: 1.2rem;
+    }
+
+    .pdr-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+
+    .pdr-subtitle {
+        font-size: 0.78rem;
+        opacity: 0.9;
+    }
+
+    .pdr-tag {
+        font-size: 0.72rem;
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        border: 1px solid rgba(226,232,240,0.6);
+        background: rgba(15,23,42,0.22);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .pdr-tag-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: #22c55e;
+    }
+
+    .pdr-body {
+        position: relative;
+        margin-top: 0.5rem;
+        z-index: 1;
+    }
+
+    .pdr-form-card {
+        background: rgba(15,23,42,0.78);
+        border-radius: 14px;
+        padding: 1.3rem 1.4rem;
+        border: 1px solid rgba(148,163,184,0.45);
+        box-shadow: 0 8px 24px rgba(15,23,42,0.7);
+        backdrop-filter: blur(6px);
+    }
+
+    .pdr-form-card label {
+        font-size: 0.8rem;
+        color: #e5e7eb;
+    }
+
+    .pdr-form-card .form-control,
+    .pdr-form-card .form-select,
+    .pdr-form-card textarea {
+        border-radius: 9px !important;
+        border: 1px solid rgba(148,163,184,0.6) !important;
+        background: rgba(15,23,42,0.9) !important;
+        color: #e5e7eb !important;
+        font-size: 0.9rem;
+    }
+
+    .pdr-form-card .form-control:focus,
+    .pdr-form-card .form-select:focus,
+    .pdr-form-card textarea:focus {
+        border-color: #38bdf8 !important;
+        box-shadow: 0 0 0 1px rgba(56,189,248,0.7);
+    }
+
+    .btn-pdr-save {
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        border: none;
+        color: #f9fafb;
+        padding: 0.45rem 1.2rem;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        box-shadow: 0 8px 18px rgba(22,163,74,0.55);
+    }
+
+    .btn-pdr-save:hover {
+        background: linear-gradient(135deg, #16a34a, #15803d);
+    }
+</style>
+
+<div class="pdr-shell">
+    <div class="pdr-panel">
+        <div class="pdr-header">
+            <div class="pdr-header-main">
+                <div class="pdr-chip-icon">
+                    <i class="bi bi-cpu"></i>
+                </div>
+                <div>
+                    <div class="pdr-title">Pièce de rechange</div>
+                    <div class="pdr-subtitle">Traçabilité des PDR utilisées par travail</div>
+                </div>
+            </div>
+            <div class="pdr-tag">
+                <span class="pdr-tag-dot"></span>
+                <span>Module PDR actif</span>
+            </div>
+        </div>
+
+        <div class="pdr-body">
+            <div class="pdr-form-card">
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="submit" class="btn-pdr-save">
+                            <i class="bi bi-check2-circle"></i>
+                            Enregistrer la PDR
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

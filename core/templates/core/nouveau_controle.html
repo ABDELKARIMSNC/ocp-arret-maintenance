@@ -1,0 +1,74 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Nouveau contrôle{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <div class="page-title">Nouveau contrôle</div>
+        <div class="page-subtitle">Associer un contrôle à un travail</div>
+    </div>
+    <a href="{% url 'accueil' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Retour
+    </a>
+</div>
+
+<style>
+    .form-panel {
+        background: #ffffff;
+        border-radius: 10px;
+        border: 1px solid #d2d8e3;
+        padding: 1.8rem;
+        box-shadow: 0 2px 8px rgba(15,23,42,0.08);
+    }
+    .form-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: #111827;
+        margin-bottom: 1.2rem;
+    }
+    .form-control,
+    .form-select,
+    textarea {
+        border-radius: 8px !important;
+        border: 1px solid #cbd5e1 !important;
+        font-size: 0.9rem;
+    }
+    .form-control:focus,
+    .form-select:focus,
+    textarea:focus {
+        border-color: #0f6fb3 !important;
+        box-shadow: 0 0 0 2px rgba(15,111,179,0.25);
+    }
+    .btn-save {
+        background: linear-gradient(135deg, #0f6fb3, #1a90dd);
+        border: none;
+        color: #fff;
+        padding: 0.5rem 1.2rem;
+        border-radius: 8px;
+        font-size: 0.85rem;
+    }
+</style>
+
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-7 col-md-9">
+        <div class="form-panel">
+            <div class="form-title">
+                <i class="bi bi-clipboard-check me-2" style="color:#0f6fb3;"></i>
+                Détail du contrôle
+            </div>
+
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {{ form.as_p }}
+
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="submit" class="btn-save">
+                        <i class="bi bi-check2-circle me-1"></i> Enregistrer le contrôle
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

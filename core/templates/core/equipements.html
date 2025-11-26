@@ -1,0 +1,93 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Équipements{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <div class="page-title">Équipements</div>
+            <div class="page-subtitle">
+                Liste des équipements classés par zone, avec code et désignation.
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+
+    <!-- Liste des équipements -->
+    <div class="col-lg-8">
+        <div class="card-table">
+            <div class="card-table-header">
+                Équipements existants
+            </div>
+
+            <div class="table-responsive">
+                {% if equipements %}
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Nom équipement</th>
+                                <th>Zone</th>
+                                <th style="width:120px;">Détail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for eq in equipements %}
+                                <tr>
+                                    <td style="font-size:0.9rem; color:#0f6fb3;">
+                                        <strong>{{ eq.code }}</strong>
+                                    </td>
+                                    <td style="font-size:0.95rem;">
+                                        <i class="bi bi-hdd-network me-1 text-secondary"></i>
+                                        {{ eq.nom }}
+                                    </td>
+                                    <td style="font-size:0.85rem; color:#6b7280;">
+                                        {{ eq.zone.nom }}
+                                    </td>
+                                    <td>
+                                        <a href="{% url 'recap_equipement' eq.id %}"
+                                           class="btn btn-outline-primary btn-sm"
+                                           style="font-size:0.75rem;">
+                                            <i class="bi bi-eye me-1"></i> Voir détail
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p class="m-3 text-muted">Aucun équipement enregistré pour le moment.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire nouvel équipement -->
+    <div class="col-lg-4">
+        <div class="card-table">
+            <div class="card-table-header">
+                Nouvel équipement
+            </div>
+
+            <div class="p-3">
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+
+                    <div class="d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-plus-circle me-1"></i> Ajouter l'équipement
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
